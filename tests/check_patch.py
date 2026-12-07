@@ -1,4 +1,4 @@
-"""Run with an environment where patch/dcqo-fixes.patch has been applied to the installed
+"""Run with an environment where patch/suggested-changes.patch has been applied to the installed
 package. Checks that the patched DCQOSolver gives exactly the distributions of
 dcqo_fix.DCQOSolverVariant (all fixes on), and that build_quantum_script no longer modifies
 its input arrays.
