@@ -9,8 +9,8 @@ TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 SERIES = {  # reference categorical palette, fixed order
     "DAQO": ("#257de0", "-", "o"),
     "DCQO shipped (Y and YZY)": ("#f47230", "--", "s"),
-    "DCQO-Y corrected": ("#00b894", "-", "^"),
-    "DCQO-YZY corrected": ("#f2a600", "-", "D"),
+    "DCQO-Y adjusted": ("#00b894", "-", "^"),
+    "DCQO-YZY adjusted": ("#f2a600", "-", "D"),
 }
 FAMILY_TITLES = {
     "random_qubo": "Random QUBOs, 12 qubits",
@@ -34,8 +34,8 @@ def fig_dqo():
     df = df[df.n == 12]
     m = df.groupby(["family", "layers", "variant"]).p_ground.mean().unstack("variant")
     m["DCQO shipped (Y and YZY)"] = m["DCQO-Y shipped"]
-    m["DCQO-Y corrected"] = m["DCQO-Y all fixed"]
-    m["DCQO-YZY corrected"] = m["DCQO-YZY all fixed"]
+    m["DCQO-Y adjusted"] = m["DCQO-Y all fixed"]
+    m["DCQO-YZY adjusted"] = m["DCQO-YZY all fixed"]
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.9), sharey=True)
     for ax, fam in zip(axes, FAMILY_TITLES):
         sub = m.loc[fam]
@@ -89,8 +89,8 @@ def fig_qaoa():
 
 def _rename(m):
     m["DCQO shipped (Y and YZY)"] = m["DCQO-Y shipped"]
-    m["DCQO-Y corrected"] = m["DCQO-Y all fixed"]
-    m["DCQO-YZY corrected"] = m["DCQO-YZY all fixed"]
+    m["DCQO-Y adjusted"] = m["DCQO-Y all fixed"]
+    m["DCQO-YZY adjusted"] = m["DCQO-YZY all fixed"]
     return m
 
 
@@ -121,7 +121,7 @@ def fig_scale(steps=4):
     fig.legend(handles, labels, loc="upper center", ncol=5, frameon=False, fontsize=9,
                labelcolor=TEXT, bbox_to_anchor=(0.5, 1.02))
     fig.text(0.01, -0.04, "Exact output distributions. 10 instances per point (5 at 18 qubits). "
-             "Shipped DCQO lies on top of DAQO at every size; on Max-Cut, DCQO-Y corrected does too (no linear fields).", color=TEXT2, fontsize=8.5)
+             "Shipped DCQO lies on top of DAQO at every size; on Max-Cut, DCQO-Y adjusted does too (no linear fields).", color=TEXT2, fontsize=8.5)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     fig.savefig("results/scale.png", dpi=200, bbox_inches="tight", facecolor="white")
 
@@ -139,8 +139,8 @@ def fig_noisy(n=8):
     noisy["DCQO shipped (Y and YZY)"] = noisy["DCQO-Y shipped"]
     exact["DCQO shipped (Y and YZY)"] = exact["DCQO-Y shipped"]
     for t in (noisy, exact):
-        t["DCQO-Y corrected"] = t["DCQO-Y all fixed"]
-        t["DCQO-YZY corrected"] = t["DCQO-YZY all fixed"]
+        t["DCQO-Y adjusted"] = t["DCQO-Y all fixed"]
+        t["DCQO-YZY adjusted"] = t["DCQO-YZY all fixed"]
     fams = [f for f in FAMILY_TITLES if f in noisy.index.get_level_values(0)]
     fig, axes = plt.subplots(1, len(fams), figsize=(4 * len(fams), 3.9), sharey=True, squeeze=False)
     for ax, fam in zip(axes[0], fams):

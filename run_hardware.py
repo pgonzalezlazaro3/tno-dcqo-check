@@ -39,7 +39,7 @@ from tno.quantum.optimization.qubo.solvers import DAQOSolver, DCQOSolver  # noqa
 VARIANTS = {
     "DAQO": lambda L: DAQOSolver(L),
     "DCQO-Y shipped": lambda L: DCQOSolver(L, cd_layer="Y"),
-    "DCQO-Y all fixed": lambda L: DCQOSolverVariant(L, cd_layer="Y"),
+    "DCQO-Y adjusted": lambda L: DCQOSolverVariant(L, cd_layer="Y"),
 }
 
 
