@@ -3,7 +3,7 @@
  "family": "portfolio",
  "n": 6,
  "shots": 4000,
- "date": "2026-12-07 15:28",
+ "date": "2026-12-07 17:50",
  "meta": {
   "0": {
    "E_min": 2111642.0795936333,
@@ -174,7 +174,7 @@
   {
    "instance": 0,
    "steps": 2,
-   "variant": "DCQO-Y all fixed",
+   "variant": "DCQO-Y adjusted",
    "two_qubit_gates": 4,
    "p_ground": 0.07025,
    "counts": {
@@ -393,7 +393,7 @@
   {
    "instance": 0,
    "steps": 3,
-   "variant": "DCQO-Y all fixed",
+   "variant": "DCQO-Y adjusted",
    "two_qubit_gates": 6,
    "p_ground": 0.1335,
    "counts": {
@@ -603,7 +603,7 @@
   {
    "instance": 0,
    "steps": 4,
-   "variant": "DCQO-Y all fixed",
+   "variant": "DCQO-Y adjusted",
    "two_qubit_gates": 6,
    "p_ground": 0.195,
    "counts": {
@@ -807,7 +807,7 @@
   {
    "instance": 1,
    "steps": 2,
-   "variant": "DCQO-Y all fixed",
+   "variant": "DCQO-Y adjusted",
    "two_qubit_gates": 2,
    "p_ground": 0.05625,
    "counts": {
@@ -1026,7 +1026,7 @@
   {
    "instance": 1,
    "steps": 3,
-   "variant": "DCQO-Y all fixed",
+   "variant": "DCQO-Y adjusted",
    "two_qubit_gates": 3,
    "p_ground": 0.051,
    "counts": {
@@ -1243,7 +1243,7 @@
   {
    "instance": 1,
    "steps": 4,
-   "variant": "DCQO-Y all fixed",
+   "variant": "DCQO-Y adjusted",
    "two_qubit_gates": 3,
    "p_ground": 0.05275,
    "counts": {
@@ -1460,7 +1460,7 @@
   {
    "instance": 2,
    "steps": 2,
-   "variant": "DCQO-Y all fixed",
+   "variant": "DCQO-Y adjusted",
    "two_qubit_gates": 6,
    "p_ground": 0.48525,
    "counts": {
@@ -1659,7 +1659,7 @@
   {
    "instance": 2,
    "steps": 3,
-   "variant": "DCQO-Y all fixed",
+   "variant": "DCQO-Y adjusted",
    "two_qubit_gates": 9,
    "p_ground": 0.62175,
    "counts": {
@@ -1840,7 +1840,7 @@
   {
    "instance": 2,
    "steps": 4,
-   "variant": "DCQO-Y all fixed",
+   "variant": "DCQO-Y adjusted",
    "two_qubit_gates": 9,
    "p_ground": 0.71225,
    "counts": {
