@@ -1,0 +1,220 @@
+diff -ru a/src/tno/quantum/optimization/qubo/solvers/_dqo/_daqo_solver.py b/src/tno/quantum/optimization/qubo/solvers/_dqo/_daqo_solver.py
+--- a/src/tno/quantum/optimization/qubo/solvers/_dqo/_daqo_solver.py	2026-12-06 20:30:54.580241113 +0100
++++ b/src/tno/quantum/optimization/qubo/solvers/_dqo/_daqo_solver.py	2026-12-06 20:31:26.169324549 +0100
+@@ -157,8 +157,8 @@
+           <QuantumScript: wires=[0, 1], params=60>
+         """
+         norm_constant = max(abs(interactions).max(), abs(external_fields).max())
+-        interactions /= norm_constant
+-        external_fields /= norm_constant
++        interactions = interactions / norm_constant
++        external_fields = external_fields / norm_constant
+ 
+         init_schedule = self.schedule[0, :]
+         cost_schedule = self.schedule[1, :]
+diff -ru a/src/tno/quantum/optimization/qubo/solvers/_dqo/_dcqo_solver.py b/src/tno/quantum/optimization/qubo/solvers/_dqo/_dcqo_solver.py
+--- a/src/tno/quantum/optimization/qubo/solvers/_dqo/_dcqo_solver.py	2026-12-06 20:30:54.580378347 +0100
++++ b/src/tno/quantum/optimization/qubo/solvers/_dqo/_dcqo_solver.py	2026-12-06 20:31:26.168932938 +0100
+@@ -79,7 +79,7 @@
+         n_layers: SupportsInt,
+         device: DeviceConfig | Mapping[str, Any] | None = None,
+         schedule: Schedule = "sinusoidal",
+-        end_time: SupportsFloat = 1000.0,
++        end_time: SupportsFloat | None = None,
+         cd_layer: Literal["Y", "YZY"] = "Y",
+     ) -> None:
+         r"""Init :py:class:`DAQOSolver`.
+@@ -95,15 +95,21 @@
+             initial Hamiltonian will be set complementary, that is, such that they sum
+             to one.
+           end_time: The end time of the annealing schedule. This is used to compute the
+-            gradient of the annealing schedule. If the annealing schedule is a
+-            2D-ArrayLike, then this argument is ignored. The `end_time` must be a
+-            strictly positive value.
++            gradient of the annealing schedule. Each Trotter step evolves for one unit
++            of time, so the default ``None`` sets ``end_time = n_layers + 1``, the time
++            spanned by the built-in schedules. Other values rescale the strength of the
++            counterdiabatic term. If the annealing schedule is a 2D-ArrayLike, then this
++            argument is ignored. The `end_time` must be a strictly positive value.
+           cd_layer: Choose  ``"Y"`` or ``YZY`` for the respective counter diabatic
+             layers as described in the work by Hegade *et al.* [1]_. Default is ``"Y"``.
+         """
+         self._n_layers = check_int(n_layers, "n_layers", l_bound=1)
+         self._device = get_default_device_if_none(device)
+-        self._end_time = check_real(end_time, "end_time", l_bound=0)
++        self._end_time = (
++            float(self._n_layers + 1)
++            if end_time is None
++            else check_real(end_time, "end_time", l_bound=0)
++        )
+         cd_layer = check_string(cd_layer, "cd_layer", upper=True)  # type: ignore[assignment]
+         if cd_layer not in self.metadata["supported_cd_layers"]:
+             error_msg = (
+@@ -185,8 +191,8 @@
+           <QuantumScript: wires=[0, 1], params=100>
+         """
+         norm_constant = max(abs(interactions).max(), abs(external_fields).max())
+-        interactions /= norm_constant
+-        external_fields /= norm_constant
++        interactions = interactions / norm_constant
++        external_fields = external_fields / norm_constant
+ 
+         init_schedule = self.schedule[0]
+         cost_schedule = self.schedule[1]
+@@ -310,7 +316,8 @@
+         check_1d_schedule_bounds(schedule)
+         check_1d_schedule_start_and_end(schedule)
+ 
+-        grad = np.gradient(schedule, np.linspace(0, self.end_time, self.n_layers))
++        # same time grid as the built-in schedules: step k sits at k * T / (n_layers + 1)
++        grad = np.gradient(schedule, self.end_time / (self.n_layers + 1))
+         return np.array([1 - schedule, schedule, grad])
+ 
+     def _schedule_from_2d(self, schedule: NDArray[np.float64]) -> NDArray[np.float64]:
+diff -ru a/src/tno/quantum/optimization/qubo/solvers/_dqo/layers_lib.py b/src/tno/quantum/optimization/qubo/solvers/_dqo/layers_lib.py
+--- a/src/tno/quantum/optimization/qubo/solvers/_dqo/layers_lib.py	2026-12-06 20:30:54.580746841 +0100
++++ b/src/tno/quantum/optimization/qubo/solvers/_dqo/layers_lib.py	2026-12-06 20:31:26.169645844 +0100
+@@ -6,6 +6,7 @@
+ 
+ import numpy as np
+ import pennylane as qml
++from pennylane.pauli import PauliSentence, PauliWord
+ from tno.quantum.utils.validation import check_arraylike, check_int
+ 
+ if TYPE_CHECKING:
+@@ -155,12 +156,10 @@
+ 
+         .. math::
+ 
+-            \dot{\lambda(t)}\frac{h_i}{2}
+-            \sum_{i=1}^NY_i
+-            \left[
+-            (\lambda(t)-1)^2
+-            + \lambda(t)^2\left(h_i^2 + \sum_{j=1}^N(J_{ij} + J_{ji})\right)
+-            \right]
++            \dot{\lambda}(t)\sum_{i=1}^N
++            \frac{h_i\,Y_i}{
++            2\left[(\lambda(t)-1)^2
++            + \lambda(t)^2\left(h_i^2 + \sum_{j=1}^N(J_{ij}^2 + J_{ji}^2)\right)\right]}
+ 
+         **Notation**
+ 
+@@ -175,12 +174,15 @@
+             strength_grad: gradient strength of the schedule at timestep $t$.
+         """
+         for i, bias in enumerate(self._external_fields):
+-            angle = bias**2
+-            angle += np.sum(self._interactions[i] ** 2)
+-            angle += np.sum(self._interactions[:, i] ** 2)
+-            angle *= strength**2
+-            angle += (strength - 1) ** 2
+-            angle *= bias * strength_grad
++            if bias == 0:
++                continue
++            bracket = bias**2
++            bracket += np.sum(self._interactions[i] ** 2)
++            bracket += np.sum(self._interactions[:, i] ** 2)
++            bracket *= strength**2
++            bracket += (strength - 1) ** 2
++            # exp(-i * strength_grad * beta_i * Y) with beta_i = bias / (2 * bracket)
++            angle = strength_grad * bias / bracket
+ 
+             qml.RY(angle, wires=i)
+ 
+@@ -202,13 +204,10 @@
+             interactions, "interactions", shape=(self.n_wires, self.n_wires)
+         )
+ 
+-        const1, const2, const3 = self._compute_schedule_consts(
++        self._consts = self._compute_schedule_consts(
+             self._external_fields,
+             self._interactions,
+         )
+-        self._const1 = const1
+-        self._const2 = const2
+-        self._const3 = const3
+ 
+     @property
+     def n_wires(self) -> int:
+@@ -219,29 +218,65 @@
+     def _compute_schedule_consts(
+         external_fields: NDArray[np.float64],
+         interactions: NDArray[np.float64],
+-    ) -> tuple[float, float, float]:
++    ) -> tuple[float, float, float, float]:
++        r"""Constants of the first-order counterdiabatic coefficient.
++
++        With $H(\lambda) = \lambda H_z - (1-\lambda) H_x$, the first-order
++        nested-commutator coefficient is
++        $\alpha_1 = -\|[H, \partial_\lambda H]\|^2 / \|[H, [H, \partial_\lambda H]]\|^2$.
++        Here $C = [H, \partial_\lambda H] = [H_z, H_x]$ does not depend on $\lambda$, and
++        $[H, C] = \lambda P - (1-\lambda) Q$ with $P = [H_z, C]$, $Q = [H_x, C]$, so
++
++        .. math::
++            \alpha_1(\lambda) = -\frac{\|C\|^2}{\lambda^2\|P\|^2
++            + (1-\lambda)^2\|Q\|^2 - 2\lambda(1-\lambda)\langle P, Q\rangle}.
++
++        The norms are computed exactly with Pauli-string algebra (polynomial cost).
++
++        Returns:
++            $\|C\|^2$, $\|P\|^2$, $\|Q\|^2$ and $\langle P, Q\rangle$, each divided
++            by $2^N$.
++        """
+         n_wires = len(external_fields)
+-        const1 = np.sum(external_fields**2) + 8 * np.sum(interactions**2)
+-        const2 = const1 + np.sum(external_fields**4) + 2 * np.sum(interactions**4)
++        terms = {}
+         for i in range(n_wires):
+-            for j in range(i + 1, n_wires):
+-                const2 += 6 * external_fields[i] ** 2 * interactions[i, j] ** 2
+-
++            if external_fields[i]:
++                terms[PauliWord({i: "Z"})] = float(external_fields[i])
+         for i in range(n_wires):
+             for j in range(i + 1, n_wires):
+-                for k in range(n_wires):
+-                    for l in range(k + 1, n_wires):  # noqa: E741 used to stay true to the original paper
+-                        if i != k and j != l:
+-                            continue
+-                        const2 += 6 * interactions[i, j] ** 2 * interactions[k, l] ** 2
+-
+-        const3 = -0.25 * (np.sum(external_fields**2) + 2 * np.sum(interactions**2))
+-        return const1, const2, const3
++                coupling = float(interactions[i, j] + interactions[j, i])
++                if coupling:
++                    terms[PauliWord({i: "Z", j: "Z"})] = coupling
++        h_z = PauliSentence(terms)
++        h_x = PauliSentence({PauliWord({i: "X"}): 1.0 for i in range(n_wires)})
++
++        def commutator(a: PauliSentence, b: PauliSentence) -> PauliSentence:
++            out = a @ b - b @ a
++            out.simplify()
++            return out
++
++        def inner(a: PauliSentence, b: PauliSentence) -> float:
++            return float(np.real(sum(np.conj(a[w]) * b[w] for w in a if w in b)))
++
++        comm = commutator(h_z, h_x)
++        comm_z = commutator(h_z, comm)
++        comm_x = commutator(h_x, comm)
++        return (
++            inner(comm, comm),
++            inner(comm_z, comm_z),
++            inner(comm_x, comm_x),
++            inner(comm_z, comm_x),
++        )
+ 
+     def __call__(self, strength: float, strength_grad: float) -> None:
+         """Add the Counterdiabatic YZY layer."""
+-        R_ts = (1 - 2 * strength) * self._const1 + strength**2 * self._const2  # noqa: N806 used to stay true to the original paper
+-        alpha = self._const3 / R_ts
++        norm_c, norm_p, norm_q, inner_pq = self._consts
++        denominator = (
++            strength**2 * norm_p
++            + (1 - strength) ** 2 * norm_q
++            - 2 * strength * (1 - strength) * inner_pq
++        )
++        alpha = -norm_c / denominator
+ 
+         angle = -2 * strength_grad * alpha
+ 

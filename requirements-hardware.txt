@@ -1,0 +1,11 @@
+numpy
+pandas
+networkx
+tno.quantum.optimization.qubo[dqo,qubovert]==1.0.4
+tno.quantum.optimization.qubo.solvers==2.0.3
+tno.quantum.problems.portfolio_optimization
+qiskit
+qiskit-aer
+qiskit-ibm-runtime
+qiskit-quantuminspire
+quantuminspire
